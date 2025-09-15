@@ -1,5 +1,5 @@
 import { promises as fs } from "fs"
-import type { IBook } from "../interfaces/book.interface.ts"
+import type { IBook, IBookUpdate } from "../interfaces/book.interface.ts"
 import { fileURLToPath } from "url"
 import { dirname, join } from "path"
 
@@ -20,10 +20,20 @@ export const getBookById = async (id: string): Promise<IBook | null> => {
   return books.find((book) => book.id === id) || null
 }
 
-export const addBook = async (newBook: IBook): Promise<void> => {
-  const books = await getBooks()
+export const addBook = async (book: Omit<IBook, "id">): Promise<IBook> => {
+  const books: IBook[] = JSON.parse(await fs.readFile(filePath, "utf-8"))
+
+  const lastId = books.length > 0 ? parseInt(books[books.length - 1]?.id?? "0",10) : 0
+
+  const newBook: IBook = {
+    id: String(lastId + 1), 
+    ...book,
+  }
+
   books.push(newBook)
   await fs.writeFile(filePath, JSON.stringify(books, null, 2), "utf-8")
+
+  return newBook
 }
 
 export const deleteBook = async (id: string): Promise<boolean> => {
@@ -37,3 +47,28 @@ export const deleteBook = async (id: string): Promise<boolean> => {
   await fs.writeFile(filePath, JSON.stringify(filtered, null, 2), "utf-8")
   return true
 }
+export const updateBook = async (
+  id: string,
+  data: Partial<IBook>
+): Promise<IBook | null> => {
+  const books: IBook[] = JSON.parse(await fs.readFile(filePath, "utf-8"))
+
+  const index = books.findIndex(b => b.id === id)
+  if (index === -1) return null
+  const existing = books[index]
+  if (!existing) return null
+
+  const updatedBook: IBook = {
+    id: existing.id,
+    author: data.author ?? existing.author,
+    name: data.name ?? existing.name,
+    owner: data.owner ?? existing.owner
+  }
+
+  books[index] = updatedBook
+  await fs.writeFile(filePath, JSON.stringify(books, null, 2), "utf-8")
+
+  return updatedBook
+}
+
+

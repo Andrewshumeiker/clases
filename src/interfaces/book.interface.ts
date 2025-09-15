@@ -2,5 +2,6 @@ export interface IBook {
     id: string
     author: string,
     name: string,
-    ouwner: string
+    owner: string
 }
+export type IBookUpdate = Omit<Partial<IBook>, "id">
